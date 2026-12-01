@@ -1,0 +1,10 @@
+.DS_Store
+.venv/
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+__pycache__/
+.pytest_cache/
+backend/.env
+backend/data/
+backend/roster.csv

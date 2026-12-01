@@ -1,12 +1,14 @@
-version: '3.8'
-
+# API без фронтенда. Для полного приложения используйте compose.yaml в корне.
 services:
   backend:
     build: .
+    env_file: .env
     ports:
-      - "8000:8000"
-    volumes:
-      - .:/app
+      - "127.0.0.1:8000:8000"
     environment:
-      - DATABASE_URL=sqlite:///./sql_app.db
-    restart: always
+      DB_PATH: /app/data/attendance.sqlite3
+      APP_MODE: vk
+    volumes:
+      - backend-data:/app/data
+volumes:
+  backend-data:

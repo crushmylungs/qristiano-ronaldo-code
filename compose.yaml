@@ -1,0 +1,14 @@
+services:
+  app:
+    build: .
+    env_file: backend/.env
+    environment:
+      APP_MODE: vk
+      DB_PATH: /app/data/attendance.sqlite3
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - attendance-data:/app/data
+    restart: unless-stopped
+volumes:
+  attendance-data:

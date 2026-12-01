@@ -1,7 +1,10 @@
+.venv/
 venv/
 __pycache__/
 *.pyc
 .env
+data/
+roster.csv
 *.db
 .DS_Store
 .git/

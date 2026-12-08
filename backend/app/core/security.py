@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import hmac
+import logging
 import re
 import sqlite3
 import time
@@ -11,6 +12,8 @@ from fastapi import Depends, HTTPException, Request
 
 from app.core.config import TEACHER_NAME, Settings
 from app.db.database import connect
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -72,6 +75,7 @@ def actor(request: Request) -> Actor:
             return Actor("teacher", None, TEACHER_NAME)
         student = _find_student(cfg, vk_id)
         if student is None:
+            logger.warning("VK-вход без привязки: vk_id=%s нет в активных списках (и авто-привязка не сработала)", vk_id)
             raise HTTPException(403, "Ваш аккаунт не привязан к активной группе. Обратитесь к преподавателю.")
         return Actor("leader" if student["is_leader"] else "student", student["id"], student["name"], student["group_code"])
 
@@ -105,6 +109,7 @@ def _find_student(cfg: Settings, vk_id: int):
 
     screen = screen_names_for_ids([vk_id], cfg).get(vk_id)
     if not screen:
+        logger.warning("Авто-привязка vk_id=%s: VK не вернул короткое имя (нет токена или профиля)", vk_id)
         return None
     with connect(cfg, write=True) as db:
         row = db.execute(
@@ -117,6 +122,7 @@ def _find_student(cfg: Settings, vk_id: int):
             db.execute("UPDATE students SET vk_id=?, vk_alias=NULL WHERE id=?", (vk_id, row["id"]))
         except sqlite3.IntegrityError:
             return None
+    logger.info("Авто-привязка: vk_id=%s (короткое имя %s) закреплён за студентом id=%s", vk_id, screen, row["id"])
     return row
 
 

@@ -31,4 +31,7 @@ def public_config(request: Request):
 
 @api_router.get("/me")
 def me(user: Actor = Depends(actor)):
-    return {"role": user.role, "name": user.name, "group": user.group}
+    data = {"role": user.role, "name": user.name, "group": user.group}
+    if user.alt_role is not None:
+        data["alt"] = {"role": user.alt_role, "name": user.alt_name, "group": user.alt_group}
+    return data

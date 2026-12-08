@@ -53,6 +53,8 @@ p { line-height: 1.55; }
 .brand strong { display: block; font-size: 19px; color: var(--wine); line-height: 1.1; letter-spacing: -.04em; }
 .brand small { display: block; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .09em; margin-top: 4px; white-space: nowrap; }
 .demo-badge, .top-role { display: inline-flex; gap: 6px; align-items: center; padding: 6px 10px; border-radius: var(--r-chip); background: var(--soft); color: var(--wine); font-size: 12px; font-weight: 680; }
+.role-switch { display: inline-flex; align-items: center; padding: 6px 12px; border: 1px solid var(--line); border-radius: var(--r-chip); background: var(--soft); color: var(--wine); font-size: 12px; font-weight: 680; cursor: pointer; }
+.role-switch:hover { background: var(--field); }
 .select-wrap { display: inline-flex; position: relative; align-items: center; min-width: 0; }
 .select-wrap > svg { position: absolute; right: 10px; pointer-events: none; }
 .select-wrap select { appearance: none; width: 100%; background: transparent; border: 0; padding: 8px 28px 8px 10px; color: inherit; cursor: pointer; border-radius: inherit; text-overflow: ellipsis; }

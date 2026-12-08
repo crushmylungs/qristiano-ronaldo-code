@@ -17,7 +17,11 @@ function App() {
   const [user, setUser] = useState<User>();
   const [error, setError] = useState('');
   const mode = config?.mode;
-  const auth: Auth = useMemo(() => config?.mode === 'demo' ? { demo: choice } : { vk }, [config?.mode, choice]);
+  const [actAsStudent, setActAsStudent] = useState(sessionStorage.getItem('attendance-act') === 'student');
+  const auth: Auth = useMemo(
+    () => config?.mode === 'demo' ? { demo: choice } : { vk, actAs: actAsStudent ? 'student' : undefined },
+    [config?.mode, choice, vk, actAsStudent],
+  );
 
   useEffect(() => {
     if (vk) void bridge.send('VKWebAppInit').catch(() => {});
@@ -64,7 +68,15 @@ function App() {
             }}>
               {config.demo_users.map((item) => <option key={item.id} value={item.id}>{item.role === 'teacher' ? 'Преподаватель' : `${item.name} · ${item.group}${item.role === 'leader' ? ' · староста' : ''}`}</option>)}
             </select><ChevronDown size={15} /></label></div>
-          : user && <span className="top-role">{roleName[user.role]}</span>}
+        : user?.alt ?
+          <button type="button" className="role-switch" onClick={() => {
+            setError(''); setUser(undefined);
+            const next = !actAsStudent;
+            setActAsStudent(next); sessionStorage.setItem('attendance-act', next ? 'student' : 'teacher');
+          }}>
+            {actAsStudent ? `В режим преподавателя` : `В режим студента`}
+          </button>
+        : user && <span className="top-role">{roleName[user.role]}</span>}
       </div>
     </header>
     {error ? <main className="shell"><div role="alert" className="alert error">{error}</div></main>

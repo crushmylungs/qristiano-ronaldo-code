@@ -1,6 +1,6 @@
 export type DemoUser = { id: string; name: string; role: 'teacher' | 'student' | 'leader'; group: string | null };
 export type Config = { mode: 'demo' | 'vk'; group: string; teacher: string; demo_users: DemoUser[] };
-export type User = Omit<DemoUser, 'id'>;
+export type User = Omit<DemoUser, 'id'> & { alt?: { role: DemoUser['role']; name: string; group: string | null } };
 export type Group = {
   code: string; title: string; archived: boolean; student_count: number;
   leader_id: number | null; leader_name: string | null;
@@ -34,12 +34,13 @@ export type LessonDetail = Lesson & {
   students: StudentRow[];
 };
 
-export type Auth = { demo?: string; vk?: string };
+export type Auth = { demo?: string; vk?: string; actAs?: 'student' };
 
 export async function request(path: string, auth: Auth = {}, options: RequestInit = {}) {
   const headers = new Headers(options.headers);
   if (auth.demo) headers.set('X-Demo-User', auth.demo);
   if (auth.vk) headers.set('X-VK-Launch-Params', auth.vk);
+  if (auth.actAs) headers.set('X-Act-As', auth.actAs);
   if (options.body) headers.set('Content-Type', 'application/json');
   const response = await fetch('/api' + path, { ...options, headers, cache: 'no-store' });
   if (!response.ok) {

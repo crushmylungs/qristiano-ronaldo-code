@@ -91,6 +91,30 @@ def test_vk_roles_signature_and_expiry(tmp_path):
         assert client.post("/api/attendance/mark", headers=signed(cfg, 8), json=mark).status_code == 409
 
 
+def test_extra_teacher_can_act_as_student(tmp_path):
+    cfg = Settings(
+        "vk", tmp_path / "vk2.sqlite3", vk_app_id=42, vk_secret="a-test-secret",
+        teacher_vk_id=7, teacher_vk_ids=(99,),
+    )
+    with TestClient(create_app(cfg)) as client:
+        teacher_headers = signed(cfg, 7)
+        dual_headers = signed(cfg, 99)
+        # Основной преподаватель остаётся чистым преподавателем даже при попытке добавить себя студентом.
+        assert client.post(
+            "/api/groups/4415/students", headers=teacher_headers, json={"name": "Васильев", "vk_id": "7"}
+        ).status_code == 409
+        # Доп. преподаватель может быть добавлен как студент.
+        created = client.post(
+            "/api/groups/4415/students", headers=teacher_headers, json={"name": "Двойная роль", "vk_id": "99"}
+        )
+        assert created.status_code == 201, created.text
+        me = client.get("/api/me", headers=dual_headers).json()
+        assert me["role"] == "teacher" and me["alt"]["role"] == "student"
+        student_view = client.get("/api/me", headers={**dual_headers, "X-Act-As": "student"}).json()
+        assert student_view["role"] == "student" and student_view["name"] == "Двойная роль"
+        assert student_view["alt"]["role"] == "teacher"
+
+
 def test_demo_is_not_available_from_remote_address(tmp_path):
     cfg = Settings("demo", tmp_path / "demo.sqlite3")
     with TestClient(create_app(cfg), base_url="http://localhost") as client:

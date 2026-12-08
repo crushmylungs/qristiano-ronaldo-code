@@ -60,7 +60,7 @@ def main():
             entries[resolved[key]] = name
         else:
             pending[key] = name
-    if cfg.teacher_vk_id and cfg.teacher_vk_id in entries or any(vk in cfg.teacher_vk_ids for vk in entries):
+    if cfg.teacher_vk_id and cfg.teacher_vk_id in entries:
         parser.error("Один из VK ID принадлежит преподавателю.")
     initialize(cfg)
     with connect(cfg, write=True) as db:

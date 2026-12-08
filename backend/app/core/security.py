@@ -22,6 +22,9 @@ class Actor:
     student_id: int | None
     name: str
     group: str | None = None
+    alt_role: str | None = None
+    alt_name: str | None = None
+    alt_group: str | None = None
 
 
 def verified_vk_id(raw: str, settings: Settings) -> int:
@@ -72,7 +75,14 @@ def actor(request: Request) -> Actor:
     else:
         vk_id = verified_vk_id(request.headers.get("X-VK-Launch-Params", ""), cfg)
         if vk_id == cfg.teacher_vk_id or vk_id in cfg.teacher_vk_ids:
-            return Actor("teacher", None, TEACHER_NAME)
+            # Основной преподаватель — только преподаватель; доп. (разработчики) могут совмещать роли.
+            student = _find_student(cfg, vk_id) if vk_id != cfg.teacher_vk_id else None
+            if student is None:
+                return Actor("teacher", None, TEACHER_NAME)
+            if request.headers.get("X-Act-As", "") == "student":
+                role = "leader" if student["is_leader"] else "student"
+                return Actor(role, student["id"], student["name"], student["group_code"], "teacher", TEACHER_NAME, None)
+            return Actor("teacher", None, TEACHER_NAME, None, "student", student["name"], student["group_code"])
         student = _find_student(cfg, vk_id)
         if student is None:
             logger.warning("VK-вход без привязки: vk_id=%s нет в активных списках (и авто-привязка не сработала)", vk_id)

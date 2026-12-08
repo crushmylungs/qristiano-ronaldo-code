@@ -23,18 +23,27 @@ def excel_report(lesson, rows) -> bytes:
     sheet.append([])
     sheet.append(["№", "ФИО", "Группа", "Статус", "Время (МСК)", "Способ"])
     methods = {"qr": "QR", "manual": "Вручную", "auto": "Автоматически"}
+    status_style = {
+        True: ("+", "C6EFCE", "006100"),
+        False: ("−", "FFC7CE", "9C0006"),
+    }
     present = 0
     for index, row in enumerate(rows, 1):
         attended = row["status"] == "present"
         present += attended
+        mark, fill, font = status_style[attended]
         marked = row["marked_at"]
         sheet.append([
-            index, row["name"], group, "Присутствовал" if attended else "Отсутствовал",
+            index, row["name"], group, mark,
             datetime.fromtimestamp(marked, MOSCOW).strftime("%H:%M:%S") if marked else None,
             methods.get(row["source"], ""),
         ])
         # ФИО из файла импорта всегда записывается как текст, даже если начинается с '='.
         sheet.cell(sheet.max_row, 2).data_type = "s"
+        status_cell = sheet.cell(sheet.max_row, 4)
+        status_cell.fill = PatternFill("solid", fgColor=fill)
+        status_cell.font = Font(color=font, bold=True)
+        status_cell.alignment = Alignment(horizontal="center")
     end_row = sheet.max_row
     sheet.append([])
     sheet.append([f"Присутствовали: {present} · Отсутствовали: {len(rows) - present} · Всего: {len(rows)}"])

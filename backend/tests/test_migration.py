@@ -33,6 +33,6 @@ def test_migrate_old_sqlite_without_losing_reports(tmp_path):
         assert report.status_code == 200
         sheet = load_workbook(BytesIO(report.content)).active
         assert {sheet["B7"].value, sheet["B8"].value} == {"Студент из старой базы", "Выбывший студент"}
-        assert {sheet["D7"].value, sheet["D8"].value} == {"Присутствовал", "Отсутствовал"}
+        assert {sheet["D7"].value, sheet["D8"].value} == {"+", "−"}
     with TestClient(app, **client_opts) as client:
         assert client.get("/api/groups/4415", headers=teacher).json()["student_count"] == 2

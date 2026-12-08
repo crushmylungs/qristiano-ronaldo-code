@@ -55,13 +55,16 @@ def test_lesson_lifecycle_and_excel(tmp_path):
         sheet = load_workbook(BytesIO(report.content)).active
         rows = list(sheet.iter_rows(min_row=7, max_row=6 + len(DEMO_ROSTER), values_only=True))
         assert {row[1] for row in rows} == {name for _, name in DEMO_ROSTER}
-        assert sum(row[3] == "Присутствовал" for row in rows) == 2
-        assert sum(row[3] == "Отсутствовал" for row in rows) == len(DEMO_ROSTER) - 2
+        assert sum(row[3] == "+" for row in rows) == 2
+        assert sum(row[3] == "−" for row in rows) == len(DEMO_ROSTER) - 2
 
         assert client.patch(manual, headers=TEACHER, json={"status": "absent"}).status_code == 200
         corrected = client.get(f"{url}/export", headers=TEACHER)
         new_sheet = load_workbook(BytesIO(corrected.content)).active
-        assert new_sheet["D8"].value == "Отсутствовал"
+        assert new_sheet["D8"].value == "−"
+        assert new_sheet["D8"].fill.fgColor.rgb == "00FFC7CE"
+        assert new_sheet["D8"].font.color.rgb == "009C0006"
+        assert new_sheet["D7"].value == "+"
 
 
 def test_vk_roles_signature_and_expiry(tmp_path):
@@ -174,5 +177,5 @@ def test_group_management_and_qr_isolation(tmp_path):
         report = client.get(f"{url}/export", headers=TEACHER)
         assert "attendance-4416-" in report.headers["content-disposition"]
         sheet = load_workbook(BytesIO(report.content)).active
-        assert sheet["C7"].value == "4416" and sheet["D7"].value == "Присутствовал"
+        assert sheet["C7"].value == "4416" and sheet["D7"].value == "+"
         assert client.patch("/api/groups/4416", headers=TEACHER, json={**archive, "archived": False}).status_code == 200

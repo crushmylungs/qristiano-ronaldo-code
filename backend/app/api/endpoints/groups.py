@@ -55,7 +55,7 @@ def teacher_vk_conflicts(cfg, vk_id: str | None) -> bool:
         return False
     ref = parse_vk_identifier(vk_id)
     if ref.kind == "numeric":
-        return bool(cfg.teacher_vk_id) and int(ref.value) == cfg.teacher_vk_id
+        return int(ref.value) == cfg.teacher_vk_id or int(ref.value) in cfg.teacher_vk_ids
     if ref.kind == "screen":
         return bool(cfg.teacher_screen_name) and ref.value == cfg.teacher_screen_name
     return False
@@ -86,6 +86,8 @@ def prepare_vk_ids(cfg, db, items: list[tuple[int, str | None]]) -> dict[int, st
         elif ref.kind == "invalid":
             raise HTTPException(422, "Некорректный VK ID или ссылка на профиль.")
     if cfg.teacher_vk_id and any(number == cfg.teacher_vk_id for number in numbers.values()):
+        raise HTTPException(409, "Этот VK ID принадлежит преподавателю.")
+    if any(number in cfg.teacher_vk_ids for number in numbers.values()):
         raise HTTPException(409, "Этот VK ID принадлежит преподавателю.")
     if len(set(numbers.values())) != len(numbers):
         raise HTTPException(409, "Этот VK ID уже привязан к студенту.")

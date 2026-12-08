@@ -68,7 +68,7 @@ def actor(request: Request) -> Actor:
         column, value = "s.id", int(choice)
     else:
         vk_id = verified_vk_id(request.headers.get("X-VK-Launch-Params", ""), cfg)
-        if vk_id == cfg.teacher_vk_id:
+        if vk_id == cfg.teacher_vk_id or vk_id in cfg.teacher_vk_ids:
             return Actor("teacher", None, TEACHER_NAME)
         student = _find_student(cfg, vk_id)
         if student is None:

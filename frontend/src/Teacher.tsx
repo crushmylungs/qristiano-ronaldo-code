@@ -243,7 +243,7 @@ export function Teacher({ auth, defaultGroup, onRosterChange }: {
               <span>{lesson.closed_at ? 'Отметка завершена' : qr ? 'Отметка открыта' : 'Время вышло'}</span></div>
             {qr && !connection ? <>
               <h2>QR для группы</h2><p>Покажите код студентам, чтобы они могли отметиться.</p>
-              <div className="qr-frame"><QRCodeSVG value={qrUrl} size={220} marginSize={3} fgColor="#004743" title="QR-код для отметки" /></div>
+              <div className="qr-frame"><QRCodeSVG value={qrUrl} size={220} marginSize={3} fgColor="#596447" title="QR-код для отметки" /></div>
               <div className="qr-caption"><Clock3 size={15} /> Приём до {formatDate(lesson.closes_at, true)} МСК</div>
               {auth.demo && <div className="qr-links"><button type="button" onClick={() => void copyLink()}>{copying ? 'Скопировано' : 'Копировать ссылку'}</button>
                 <a href={qrUrl} target="_blank" rel="noreferrer">Открыть ссылку</a></div>}

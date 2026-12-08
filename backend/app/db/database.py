@@ -11,6 +11,7 @@ TABLES = (
     """CREATE TABLE IF NOT EXISTS students (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         vk_id INTEGER UNIQUE,
+        vk_alias TEXT,
         name TEXT NOT NULL,
         group_code TEXT NOT NULL DEFAULT '4415' REFERENCES groups(code),
         is_leader INTEGER NOT NULL DEFAULT 0 CHECK (is_leader IN (0, 1))
@@ -52,9 +53,10 @@ def initialize(settings: Settings) -> None:
     with connect(settings) as db:
         db.execute("PRAGMA journal_mode = WAL")
     with connect(settings, write=True) as db:
-        if db.execute("PRAGMA user_version").fetchone()[0] >= 1:
+        version = db.execute("PRAGMA user_version").fetchone()[0]
+        if version >= 2:
             return
-        legacy = bool(db.execute("PRAGMA table_info(students)").fetchall())
+        legacy = version == 0 and bool(db.execute("PRAGMA table_info(students)").fetchall())
         if legacy:
             # Сохраняем ключи старых записей, чтобы история и ручная правка продолжили работать.
             db.execute("ALTER TABLE students RENAME TO students_legacy")
@@ -62,7 +64,14 @@ def initialize(settings: Settings) -> None:
             db.execute("ALTER TABLE lessons ADD COLUMN group_code TEXT NOT NULL DEFAULT '4415'")
         for statement in TABLES:
             db.execute(statement)
-        db.execute("INSERT INTO groups(code) VALUES (?)", (GROUP,))
+        # Миграция 1→2: колонка коротких VK-имён для существующих баз.
+        columns = {row["name"] for row in db.execute("PRAGMA table_info(students)").fetchall()}
+        if "vk_alias" not in columns:
+            db.execute("ALTER TABLE students ADD COLUMN vk_alias TEXT")
+        db.execute("CREATE UNIQUE INDEX IF NOT EXISTS students_vk_alias ON students(vk_alias) WHERE vk_alias IS NOT NULL")
+        # Группа есть в свежих и унаследованных (v0) базах; в v1 она уже существует.
+        if version == 0:
+            db.execute("INSERT INTO groups(code) VALUES (?)", (GROUP,))
         if legacy:
             db.execute("INSERT INTO students(id, vk_id, name) SELECT vk_id, vk_id, name FROM students_legacy")
             db.execute("DROP TABLE students_legacy")
@@ -72,11 +81,11 @@ def initialize(settings: Settings) -> None:
             db.execute(
                 "UPDATE sqlite_sequence SET seq=MAX(seq, COALESCE((SELECT MAX(student_id) FROM attendance), 0)) WHERE name='students'"
             )
-        elif settings.mode == "demo":
+        elif version == 0 and settings.mode == "demo":
             db.executemany(
                 "INSERT INTO students(id, vk_id, name) VALUES (?, ?, ?)",
                 ((vk_id, vk_id, name) for vk_id, name in DEMO_ROSTER),
             )
         if settings.mode == "demo":
             db.execute("UPDATE students SET is_leader=1 WHERE id=? AND group_code=?", (DEMO_ROSTER[0][0], GROUP))
-        db.execute("PRAGMA user_version = 1")
+        db.execute("PRAGMA user_version = 2")

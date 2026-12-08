@@ -2,6 +2,7 @@ import base64
 import hashlib
 import hmac
 import re
+import sqlite3
 import time
 from dataclasses import dataclass
 from urllib.parse import parse_qsl, urlencode
@@ -69,7 +70,10 @@ def actor(request: Request) -> Actor:
         vk_id = verified_vk_id(request.headers.get("X-VK-Launch-Params", ""), cfg)
         if vk_id == cfg.teacher_vk_id:
             return Actor("teacher", None, TEACHER_NAME)
-        column, value = "s.vk_id", vk_id
+        student = _find_student(cfg, vk_id)
+        if student is None:
+            raise HTTPException(403, "Ваш аккаунт не привязан к активной группе. Обратитесь к преподавателю.")
+        return Actor("leader" if student["is_leader"] else "student", student["id"], student["name"], student["group_code"])
 
     with connect(cfg) as db:
         student = db.execute(
@@ -79,6 +83,41 @@ def actor(request: Request) -> Actor:
     if not student:
         raise HTTPException(403, "Ваш аккаунт не привязан к активной группе. Обратитесь к преподавателю.")
     return Actor("leader" if student["is_leader"] else "student", student["id"], student["name"], student["group_code"])
+
+
+def _find_student(cfg: Settings, vk_id: int):
+    """Ищет студента по числу или короткому имени; без токена привязывает имя к номеру при первом входе."""
+    with connect(cfg) as db:
+        student = db.execute(
+            """SELECT s.* FROM students s JOIN groups g ON g.code=s.group_code
+               WHERE s.vk_id=? AND g.archived=0""", (vk_id,)
+        ).fetchone()
+        if student is not None:
+            return student
+        rows = db.execute(
+            """SELECT s.* FROM students s JOIN groups g ON g.code=s.group_code
+               WHERE s.vk_id IS NULL AND s.vk_alias IS NOT NULL AND g.archived=0"""
+        ).fetchall()
+        candidates = [row for row in rows if row["vk_alias"] in {f"id{vk_id}", str(vk_id)}]
+        if candidates:
+            return candidates[0]
+    from app.core.vk_alias import screen_names_for_ids
+
+    screen = screen_names_for_ids([vk_id], cfg).get(vk_id)
+    if not screen:
+        return None
+    with connect(cfg, write=True) as db:
+        row = db.execute(
+            """SELECT s.* FROM students s JOIN groups g ON g.code=s.group_code
+               WHERE s.vk_alias=? AND s.vk_id IS NULL AND g.archived=0""", (screen,)
+        ).fetchone()
+        if row is None:
+            return None
+        try:
+            db.execute("UPDATE students SET vk_id=?, vk_alias=NULL WHERE id=?", (vk_id, row["id"]))
+        except sqlite3.IntegrityError:
+            return None
+    return row
 
 
 def teacher(user: Actor = Depends(actor)) -> Actor:

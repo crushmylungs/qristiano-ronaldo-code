@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field, StringConstraints
 GroupCode = Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, pattern=r"^[A-Za-z0-9-]{1,16}$")]
 GroupTitle = Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)]
 MemberName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
-VkId = Annotated[int, Field(gt=0, le=2**63 - 1)]
+VkId = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=256)]
 
 
 class NewGroup(BaseModel):

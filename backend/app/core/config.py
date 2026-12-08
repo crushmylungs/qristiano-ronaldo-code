@@ -24,6 +24,8 @@ class Settings:
     vk_app_id: int = 0
     vk_secret: str = ""
     teacher_vk_id: int = 0
+    teacher_screen_name: str = ""
+    vk_service_token: str = ""
 
     def validate(self) -> None:
         if self.mode not in {"demo", "vk"}:
@@ -42,4 +44,6 @@ def read_settings() -> Settings:
         vk_app_id=int(getenv("VK_APP_ID") or "0"),
         vk_secret=getenv("VK_APP_SECRET", ""),
         teacher_vk_id=int(getenv("TEACHER_VK_ID") or "0"),
+        teacher_screen_name=getenv("TEACHER_VK_SCREEN_NAME", "").strip().lower(),
+        vk_service_token=getenv("VK_SERVICE_TOKEN", ""),
     )

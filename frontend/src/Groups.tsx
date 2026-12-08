@@ -187,9 +187,10 @@ export function Groups({ auth, groups, refresh, defaultGroup }: {
             {panel === 'student' && <form className="edit-form inline-form" onSubmit={saveStudent}>
               <h3>{member ? 'Редактирование студента' : 'Новый студент'}</h3>
               <label>ФИО<input required maxLength={160} value={name} onChange={(e) => setName(e.target.value)} /></label>
-              <label>VK ID (необязательно)<input inputMode="numeric" pattern="[0-9]+" maxLength={19}
-                placeholder="Например, 123456789" value={vkId} onChange={(e) => setVkId(e.target.value)} /></label>
-              <p className="muted form-hint">Без VK ID студента можно отметить вручную. Для QR-отметки во ВКонтакте привяжите его числовой ID.</p>
+              <label>VK или короткая ссылка (необязательно)<input maxLength={256}
+                placeholder="Например, 123456789 или gottamtears13" value={vkId}
+                onChange={(e) => setVkId(e.target.value)} /></label>
+              <p className="muted form-hint">Можно вставить число, короткое имя или ссылку vk.com — подойдёт и vk.me. Без привязки студента можно отметить вручную; для QR-отметки во ВКонтакте нужен его VK.</p>
               <FormActions busy={busy} cancel={() => openPanel(null)} submit={member ? 'Сохранить' : 'Добавить в группу'} />
             </form>}
             {panel === 'bulk' && <form className="edit-form inline-form" onSubmit={addList}>
@@ -212,7 +213,7 @@ export function Groups({ auth, groups, refresh, defaultGroup }: {
               {current.students.filter((student) => student.name.toLocaleLowerCase('ru').includes(search.trim().toLocaleLowerCase('ru')))
                 .map((student) => <div className="student-row" key={student.id}>
                   <div className="student-name"><strong>{student.name} {student.is_leader ? <span className="pill present">Староста</span> : null}</strong>
-                    <small>{student.vk_id ? `VK ID: ${student.vk_id}` : 'ВК не привязан'}</small></div>
+                    <small>{student.vk_id ? (/^\d+$/.test(student.vk_id) ? `VK ID: ${student.vk_id}` : `VK: ${student.vk_id} · ждёт первого входа`) : 'ВК не привязан'}</small></div>
                   {!current.archived && <div className="group-actions">
                     <button className="icon-button" type="button" title="Редактировать" disabled={busy}
                       aria-label={`Редактировать: ${student.name}`} onClick={() => openPanel('student', student)}><Pencil size={16} /></button>
